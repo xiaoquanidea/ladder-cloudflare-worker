@@ -603,6 +603,74 @@ describe('sing-box conversion', () => {
 		});
 	});
 
+	it('converts ss and vmess nodes and skips unsupported xhttp transports in sing-box', async () => {
+		const env = createEnv({
+			extraNodes: YAML.dump({
+				proxies: [
+					{
+						name: '香港 SS',
+						type: 'ss',
+						server: 'ss.example.com',
+						port: 8388,
+						cipher: 'aes-256-gcm',
+						password: 'ss-secret',
+					},
+					{
+						name: '日本 VMess',
+						type: 'vmess',
+						server: 'vmess.example.com',
+						port: 443,
+						uuid: '22222222-3333-4444-8555-666666666666',
+						alterId: 1,
+						cipher: 'auto',
+						tls: true,
+						network: 'ws',
+						servername: 'vmess.example.com',
+						'ws-opts': { path: '/vmess', headers: { Host: 'vmess.example.com' } },
+					},
+					{
+						name: '美国 XHTTP',
+						type: 'vless',
+						server: 'xhttp.example.com',
+						port: 443,
+						uuid: '33333333-4444-4555-8666-777777777777',
+						network: 'xhttp',
+					},
+				],
+			}),
+			singBoxTemplate: JSON.stringify({ endpoints: [], route: { rules: [] }, outbounds: [] }),
+		});
+
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(YAML.dump({ proxies: [] }))));
+
+		const response = await worker.fetch(
+			new Request('https://example.com/sing-box/5f1ba618-dfbc-46cb-a4a5-697fa7f849ad'),
+			env,
+		);
+		const config = (await response.json()) as { outbounds: any[] };
+
+		expect(config.outbounds.find((item) => item.tag === '🇭🇰 香港 SS')).toEqual({
+			type: 'shadowsocks',
+			tag: '🇭🇰 香港 SS',
+			server: 'ss.example.com',
+			server_port: 8388,
+			method: 'aes-256-gcm',
+			password: 'ss-secret',
+		});
+		expect(config.outbounds.find((item) => item.tag === '🇯🇵 日本 VMess')).toEqual({
+			type: 'vmess',
+			tag: '🇯🇵 日本 VMess',
+			server: 'vmess.example.com',
+			server_port: 443,
+			uuid: '22222222-3333-4444-8555-666666666666',
+			security: 'auto',
+			alter_id: 1,
+			tls: { enabled: true, server_name: 'vmess.example.com' },
+			transport: { type: 'ws', path: '/vmess', headers: { Host: 'vmess.example.com' } },
+		});
+		expect(config.outbounds.find((item) => item.tag === '🇺🇸 美国 XHTTP')).toBeUndefined();
+	});
+
 	it('configures OpenWrt router with auto_redirect, dns-in, Tailscale subnet route and no LAN loop', async () => {
 		const sniff = { action: 'sniff' };
 		const hijackDns = { protocol: 'dns', action: 'hijack-dns' };

@@ -19,18 +19,43 @@ function buildTransport(node: ProxyNode) {
 }
 
 function convertToSingBox(node: ProxyNode) {
+	const network = node.network || 'tcp';
+	if (!['tcp', 'ws', 'grpc'].includes(network)) return null;
+
 	if (node.type === 'vless') {
+		if (!node.uuid) return null;
 		return {
 			type: 'vless', tag: node.name, server: node.server, server_port: node.port, uuid: node.uuid, flow: node.flow,
 			tls: buildTls(node, node.tls === true || Boolean(node.sni || node.servername || node['reality-opts'])), transport: buildTransport(node),
 		};
 	}
+	if (node.type === 'ss') {
+		if (!node.cipher || !node.password || node.plugin || network !== 'tcp') return null;
+		return {
+			type: 'shadowsocks', tag: node.name, server: node.server, server_port: node.port, method: node.cipher, password: node.password,
+		};
+	}
+	if (node.type === 'vmess') {
+		if (!node.uuid) return null;
+		return {
+			type: 'vmess', tag: node.name, server: node.server, server_port: node.port, uuid: node.uuid,
+			security: node.cipher || 'auto', alter_id: Number(node.alterId ?? 0),
+			tls: buildTls(node, node.tls === true), transport: buildTransport(node),
+		};
+	}
 	if (node.type === 'anytls') {
+		if (node.password === undefined || network !== 'tcp') return null;
 		return {
 			type: 'anytls', tag: node.name, server: node.server, server_port: node.port, password: node.password, tls: buildTls(node, true),
 		};
 	}
-	return { type: 'trojan', tag: node.name, server: node.server, server_port: node.port, password: node.password, tls: buildTls(node, true) };
+	if (node.type === 'trojan') {
+		if (node.password === undefined) return null;
+		return {
+			type: 'trojan', tag: node.name, server: node.server, server_port: node.port, password: node.password, tls: buildTls(node, true), transport: buildTransport(node),
+		};
+	}
+	return null;
 }
 
 function allocateUniqueTag(items: Array<{ tag?: string }>, preferredTag: string): string {
@@ -260,6 +285,7 @@ export async function handleSingBox(env: Env, deviceSlug?: string, isAdmiral = f
 	const outboundTags = ['direct'];
 	for (const proxy of proxies) {
 		const outbound = convertToSingBox(proxy);
+		if (!outbound) continue;
 		template.outbounds.push(outbound);
 		outboundTags.push(outbound.tag);
 	}
