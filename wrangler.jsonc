@@ -17,7 +17,7 @@
 		{
 			"binding": "DB",
 			"database_name": "ladder-config",
-			"database_id": "3bcf1649-bf77-4c3c-85cc-da703dde2d0f",
+			"database_id": "22b9ae79-658f-4985-ab7e-177767bf2512",
 			"migrations_dir": "migrations",
 		},
 	],
@@ -34,7 +34,7 @@
 	},
 	"routes": [
 		{
-			"pattern": "config.eloxt.com",
+			"pattern": "config.ivtin.com",
 			"custom_domain": true,
 		},
 	],

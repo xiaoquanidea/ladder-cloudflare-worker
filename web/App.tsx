@@ -82,7 +82,7 @@ export default function App() {
 					<button className="primary" type="submit" disabled={loggingIn}>{loggingIn ? '正在验证…' : '继续'}</button>
 					<div className="error" role="alert">{loginError}</div>
 				</form>
-				<div className="login-footer">config.eloxt.com</div>
+				<div className="login-footer">config.ivtin.com</div>
 			</main>
 		);
 	}
