@@ -7,6 +7,9 @@
 	"name": "ladder-cloudflare-worker",
 	"main": "src/index.ts",
 	"compatibility_date": "2025-09-27",
+	"build": {
+		"command": "pnpm build",
+	},
 	"observability": {
 		"enabled": true,
 	},
